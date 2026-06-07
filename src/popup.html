@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="app">
+    <header id="toolbar">
+      <input id="search" type="search" placeholder="Filter cookies…" hidden>
+      <button id="add-cookie" class="btn-mini btn-icon" title="Add" aria-label="Add cookie"></button>
+      <button id="export" class="btn-mini btn-icon" title="Export" aria-label="Export cookies"></button>
+      <button id="import" class="btn-mini btn-icon" title="Import" aria-label="Import cookies"></button>
+      <input id="import-file" type="file" accept="application/json,.json" hidden>
+      <button id="clear-all" class="btn-mini btn-icon btn-danger" title="Clear all" aria-label="Delete all cookies on this page"></button>
+      <button id="theme-toggle" class="btn-mini btn-icon" title="Theme" aria-label="Toggle theme"></button>
+    </header>
+
+    <!-- Shown only on http(s) pages that haven't been granted access yet. -->
+    <section id="permission-prompt" hidden>
+      <p class="muted">Grant access to read and edit cookies for this site.</p>
+      <button id="grant-site" class="btn">Grant for this site</button>
+      <button id="grant-all" class="btn btn-secondary">Grant for all sites</button>
+    </section>
+
+    <section id="content"></section>
+
+    <!-- Statusbar: left = persistent N cookie(s) count, right = transient action toast.
+         Both share one row on opposite sides; the count ellipsizes so the toast stays readable. -->
+    <footer id="statusbar">
+      <div id="status" class="muted"></div>
+      <div id="toast" role="status" aria-live="polite"></div>
+    </footer>
+  </div>
+
+  <!-- Loaded in dependency order: cookie-format/theme/permissions/cookies/render each attach CE.*, then popup orchestrates them. -->
+  <script src="cookie-format.js"></script>
+  <script src="theme.js"></script>
+  <script src="permissions.js"></script>
+  <script src="cookies.js"></script>
+  <script src="render.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

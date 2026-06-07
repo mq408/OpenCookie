@@ -1,0 +1,148 @@
+:root {
+  --bg: #ffffff;
+  --fg: #1f2937;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --accent: #2563eb;
+  --danger: #dc2626;
+  --success: #16a34a;
+  /* Render native controls (datetime-local calendar icon/popup) in light mode. */
+  color-scheme: light;
+}
+
+/* Follow system dark mode unless user manually picked light (manual choice in theme.js wins; see attribute selector below). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1f2937;
+    --fg: #f3f4f6;
+    --muted: #9ca3af;
+    --border: #374151;
+    --accent: #3b82f6;
+    --danger: #f87171;
+    --success: #4ade80;
+    /* Native controls follow system dark: calendar icon lightens to stay visible, popups go dark. */
+    color-scheme: dark;
+  }
+}
+
+/* User-selected dark mode; takes priority over the system setting. */
+:root[data-theme="dark"] {
+  --bg: #1f2937;
+  --fg: #f3f4f6;
+  --muted: #9ca3af;
+  --border: #374151;
+  --accent: #3b82f6;
+  --danger: #f87171;
+  --success: #4ade80;
+  /* Manual dark: native controls follow as above, with priority over system. */
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+/* [hidden]'s default display:none has the same specificity as .btn-icon's display:inline-flex and loses to it,
+   so show(el,false) sets hidden but the element still shows. !important makes the hidden attribute always beat any display. */
+[hidden] { display: none !important; }
+body {
+  width: 360px;
+  min-height: 200px;
+  margin: 0;
+  font: 13px/1.4 system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+#app { padding: 12px; }
+.muted { color: var(--muted); }
+
+/* Scroll internally when the list/form is too tall, keeping the bottom status bar (count + toast) inside the popup. */
+#content { max-height: 380px; overflow-y: auto; }
+
+#toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+/* min-width:0 required: flex items default to min-width:auto, so the search box won't shrink below its content width,
+   and a crowded toolbar overflows the popup and clips the rightmost button. 0 lets the search box absorb the shrink and keeps buttons intact. */
+#search { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); }
+.btn { padding: 7px 12px; border: 1px solid var(--accent); border-radius: 6px;
+  background: var(--accent); color: #fff; cursor: pointer; font-size: 13px; }
+.btn-secondary { background: transparent; color: var(--accent); }
+.btn:hover { opacity: 0.9; }
+#permission-prompt p { margin: 4px 0 10px; }
+#permission-prompt .btn { margin-right: 6px; }
+.error { color: var(--danger); }
+
+/* Bottom status bar: count on the left, toast on the right, same row; top-aligned so a multi-line toast fits. */
+#statusbar { display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 8px; margin-top: 8px; }
+/* Count: single line with ellipsis, and shrinks heavily (high flex-shrink) to yield width to the toast. */
+#status { flex-shrink: 5; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Toast: plain colored text, no background, right-aligned. Text is shortened in JS; single-line ellipsis guards against extreme lengths. */
+#toast { font-size: 12px; text-align: right; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: none; }
+#toast.show { display: block; color: var(--success); }
+#toast.toast-error { color: var(--danger); }
+
+/* Cookie list: no bullets, zero margin/padding, rows separated by bottom borders. */
+.cookie-list { list-style: none; margin: 0; padding: 0; }
+/* A row = vertical container of summary (top) + detail (bottom), separated only by a bottom border. */
+.cookie-row { border-bottom: 1px solid var(--border); }
+/* Summary row: ▸ + main + actions; clicking the row (except buttons) expands the detail. */
+.cookie-summary { display: flex; align-items: center; gap: 8px; padding: 6px 4px; cursor: pointer; }
+/* ▸ expand indicator; rotates to ▾ when .expanded. */
+.cookie-caret { flex-shrink: 0; color: var(--muted); font-size: 10px; transition: transform 0.15s; }
+.cookie-row.expanded .cookie-caret { transform: rotate(90deg); }
+/* flex:1 fills the middle and pushes actions to the right; min-width:0 lets children shrink, enabling value truncation. */
+.cookie-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* Truncate an overlong name with single-line ellipsis to keep the row tidy (same as .cookie-value). */
+.cookie-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; max-width: 200px; }
+/* Truncate an overlong value with single-line ellipsis (textContent is pre-cut to 60 chars; this guards visual overflow). */
+.cookie-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+/* Actions don't shrink, so buttons stay fully visible. */
+.cookie-actions { display: flex; gap: 4px; flex-shrink: 0; }
+/* Inline mini buttons: subtle by default (transparent + gray border), turn accent-colored on hover to signal clickability. */
+.btn-mini { padding: 3px 7px; font-size: 12px; border: 1px solid var(--border);
+  border-radius: 5px; background: transparent; color: var(--fg); cursor: pointer; }
+.btn-mini:hover { border-color: var(--accent); color: var(--accent); }
+/* Icon button: center the SVG and remove the text-baseline gap. */
+.btn-icon { display: inline-flex; align-items: center; justify-content: center; }
+.btn-mini svg { display: block; }
+/* Delete/clear: turn red on hover to signal a destructive action (icon stroke=currentColor follows). */
+.btn-danger:hover { border-color: var(--danger); color: var(--danger); }
+
+/* Read-only detail panel: collapsed by default; clicking the row (.expanded) lists all attributes vertically. */
+.cookie-detail { display: none; flex-direction: column; gap: 4px;
+  padding: 4px 4px 10px 22px; font-size: 12px; }
+.cookie-row.expanded .cookie-detail { display: flex; }
+.detail-row { display: flex; gap: 8px; }
+.detail-label { flex-shrink: 0; width: 72px; color: var(--muted); }
+/* Long values (Name/Value): keep every character—once wrapping exceeds ~5 lines the field scrolls internally (no truncation/ellipsis),
+   so all content is visible without making the detail too tall. Short fields (Domain/Path, etc.) stay under the limit, no scrollbar. Selectable for copying. */
+.detail-val { min-width: 0; word-break: break-all; max-height: 88px; overflow-y: auto; }
+
+/* Edit/add form: stack fields vertically. */
+.cookie-form { display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
+/* Text/date/select fields: label on top, input below. */
+.form-row { display: flex; flex-direction: column; gap: 2px; }
+.form-row span { font-size: 11px; color: var(--muted); }
+.form-row input, .form-row select { padding: 6px 8px; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--bg); color: var(--fg); }
+/* Locked (read-only) field: grayed out, not-allowed cursor, unselectable—signals "can't edit; use + to add instead". */
+.form-row-locked input { background: var(--border); color: var(--muted); cursor: not-allowed; }
+/* Checkbox field: horizontal layout (box + label). */
+.form-check { display: flex; align-items: center; gap: 6px; }
+/* Actions stick to the bottom of the scroll container (#content), staying visible/reachable even when fields exceed max-height.
+   Stacked vertically—error row on top, button row below—so a write failure shows the error right above Save, no scrolling needed. */
+.form-actions { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: 6px;
+  margin-top: 4px; padding: 8px 0 2px; background: var(--bg); border-top: 1px solid var(--border); }
+/* Save/Cancel side by side. */
+.form-buttons { display: flex; gap: 8px; }
+/* With no error the row takes no space (:empty hidden), so the footer has no extra gap; shown only when there's an error. */
+.form-error:empty { display: none; }
+
+/* Import/export panel: stack textarea + button row vertically, using the same spacing as the form. */
+.io-panel { display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
+/* JSON textarea: monospace font for readable JSON, vertically resizable; box-sizing keeps padding from overflowing the popup width. */
+.io-text { width: 100%; min-height: 160px; resize: vertical; box-sizing: border-box;
+  font: 12px/1.4 ui-monospace, monospace; padding: 6px 8px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.io-actions { display: flex; gap: 8px; }

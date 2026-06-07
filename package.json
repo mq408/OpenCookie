@@ -1,0 +1,9 @@
+{
+  "name": "opencookie",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A trustworthy, local-only cookie editor for Chrome (Manifest V3).",
+  "devDependencies": {
+    "canvas": "^3.2.3"
+  }
+}
