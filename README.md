@@ -4,6 +4,13 @@ A trustworthy, local-only cookie editor for Chrome (Manifest V3). View, edit, ad
 delete, search, and import/export cookies for the current tab. Zero data upload —
 everything stays in your browser.
 
+## Install
+
+**[➤ Install from the Chrome Web Store](https://chromewebstore.google.com/detail/oiidchgmgceclcobnphmglglbccmmeog)** — one click, auto-updating.
+
+Prefer to build it yourself? See [Run from source](#run-from-source) below — it's
+fully open source and auditable.
+
 ## Features
 - View all cookies for the current tab with full attributes
 - Add / edit / delete individual cookies
