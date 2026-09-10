@@ -17,7 +17,8 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Whitelist: every file the extension needs at CWS runtime.
-# Derived from manifest.json (4 PNG icons) and popup.html (8 files under src/).
+# Derived from manifest.json (4 PNG icons), popup.html (8 files under src/), and the
+# import.html/import.js relay page that popup.js opens at runtime.
 INCLUDE = [
     "manifest.json",
     "src/popup.html",
@@ -28,6 +29,8 @@ INCLUDE = [
     "src/cookies.js",
     "src/render.js",
     "src/popup.js",
+    "src/import.html",
+    "src/import.js",
     "icons/icon16.png",
     "icons/icon32.png",
     "icons/icon48.png",
