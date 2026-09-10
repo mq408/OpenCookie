@@ -17,8 +17,8 @@ fully open source and auditable.
 - Delete all cookies on the page (with confirmation)
 - One-click copy of a cookie's value
 - Live search / filter by name or value
-- Import / export cookies as JSON (compatible with common cookie tools), via copy,
-  paste, or file — your browser chooses where downloads are saved
+- Import / export cookies as JSON or Netscape `cookies.txt` (works with curl, wget,
+  yt-dlp), via copy, paste, or file — your browser chooses where downloads are saved
 - Light / dark theme, remembered across sessions
 - Minimal, user-granted permissions — nothing scary at install
 - Zero data upload — everything stays local
