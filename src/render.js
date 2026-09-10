@@ -109,6 +109,14 @@ const render = {
     return new Date(cookie.expirationDate * 1000).toLocaleString();
   },
 
+  // Panel title bar: tells the user which panel they're in (Add/Edit/Export/Import). Plain text + a bottom divider.
+  panelHead(title) {
+    const h = document.createElement('div');
+    h.className = 'panel-head';
+    h.textContent = title;
+    return h;
+  },
+
   // label may be a string (text button) or a DOM node (icon button).
   button(label, onClick, extraClass) {
     const b = document.createElement('button');
@@ -137,20 +145,45 @@ const render = {
     return svg;
   },
 
-  // Export panel: read-only textarea + [Copy] [Download] [Close]. callbacks: { onCopy, onDownload, onClose }.
-  exportPanel(container, jsonText, { onCopy, onDownload, onClose }) {
+  // Export panel: format dropdown + read-only textarea + [Download][Copy][Close]. render stays out of business logic — buildText(key), passed by popup, builds the text.
+  // callbacks: { formats:[{key,label}], initialKey, buildText(key)→string, onCopy(text), onDownload(key,text), onClose }.
+  exportPanel(container, { formats, initialKey, buildText, onCopy, onDownload, onClose }) {
     container.innerHTML = '';
     const wrap = document.createElement('div');
     wrap.className = 'io-panel';
+    wrap.appendChild(render.panelHead('Export cookies'));
+
+    // Format selection row: label + dropdown.
+    const fmtRow = document.createElement('label');
+    fmtRow.className = 'io-format';
+    const fmtSpan = document.createElement('span');
+    fmtSpan.textContent = 'Format';
+    const select = document.createElement('select');
+    for (const f of formats) {
+      const o = document.createElement('option');
+      o.value = f.key;
+      o.textContent = f.label;
+      select.appendChild(o);
+    }
+    select.value = initialKey;
+    fmtRow.appendChild(fmtSpan);
+    fmtRow.appendChild(select);
+    wrap.appendChild(fmtRow);
+
     const ta = document.createElement('textarea');
     ta.className = 'io-text';
     ta.readOnly = true;
-    ta.value = jsonText;
+    ta.value = buildText(initialKey);
     wrap.appendChild(ta);
+
+    // Switching format re-renders the text live.
+    select.addEventListener('change', () => { ta.value = buildText(select.value); });
+
     const actions = document.createElement('div');
     actions.className = 'io-actions';
-    actions.appendChild(render.button('Copy', onCopy));
-    actions.appendChild(render.button('Download', onDownload));
+    // Primary action (Download) leftmost, like Import/Save; Copy next, Close (dismiss) rightmost.
+    actions.appendChild(render.button('Download', () => onDownload(select.value, ta.value), 'btn-primary'));
+    actions.appendChild(render.button('Copy', () => onCopy(ta.value)));
     actions.appendChild(render.button('Close', onClose));
     wrap.appendChild(actions);
     container.appendChild(wrap);
@@ -158,21 +191,29 @@ const render = {
 
   // Import panel: editable textarea + [Import] [Choose file…] [Cancel] + inline error slot.
   // Choosing a file only fills the textarea; the user then clicks Import (file and text paths converge on the same button).
-  // callbacks: { onImport(text, setError), onChooseFile, onCancel }. Returns the textarea so a chosen file can fill its value.
-  importPanel(container, { onImport, onChooseFile, onCancel }) {
+  // callbacks: { onImport(text, setError), onChooseFile, onCancel, note? }. Returns the textarea so a chosen file can fill its value.
+  // note: optional prominent hint, shown full-width with wrapping (e.g. the "loaded, review then Import" message from the Linux relay page).
+  importPanel(container, { onImport, onChooseFile, onCancel, note }) {
     container.innerHTML = '';
     const wrap = document.createElement('div');
     wrap.className = 'io-panel';
+    wrap.appendChild(render.panelHead('Import cookies'));
+    if (note) {
+      const n = document.createElement('div');
+      n.className = 'io-note';
+      n.textContent = note;
+      wrap.appendChild(n);
+    }
     const ta = document.createElement('textarea');
     ta.className = 'io-text';
-    ta.placeholder = 'Cookie JSON';
+    ta.placeholder = 'Cookie JSON or Netscape (cookies.txt)';
     wrap.appendChild(ta);
     // Filled on parse failure; the panel stays open so the user can fix it (reuses the form's .form-error:empty hide rule).
     const err = document.createElement('div');
     err.className = 'error form-error';
     const actions = document.createElement('div');
     actions.className = 'io-actions';
-    actions.appendChild(render.button('Import', () => onImport(ta.value, (m) => { err.textContent = m; })));
+    actions.appendChild(render.button('Import', () => onImport(ta.value, (m) => { err.textContent = m; }), 'btn-primary'));
     actions.appendChild(render.button('Choose file…', onChooseFile));
     actions.appendChild(render.button('Cancel', onCancel));
     wrap.appendChild(err);
@@ -197,19 +238,23 @@ const render = {
     ]);
   },
 
+  // Export = file-down: a "file" with the arrow pointing down (save to a file).
   exportIcon() {
     return render.icon([
-      ['path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }],
-      ['polyline', { points: '7 10 12 15 17 10' }],
-      ['line', { x1: '12', y1: '15', x2: '12', y2: '3' }],
+      ['path', { d: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z' }],
+      ['path', { d: 'M14 2v4a2 2 0 0 0 2 2h4' }],
+      ['path', { d: 'M12 18v-6' }],
+      ['path', { d: 'm9 15 3 3 3-3' }],
     ]);
   },
 
+  // Import = file-up: the same "file" icon, arrow pointing up (read in from a file); mirror of export.
   importIcon() {
     return render.icon([
-      ['path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }],
-      ['polyline', { points: '17 8 12 3 7 8' }],
-      ['line', { x1: '12', y1: '3', x2: '12', y2: '15' }],
+      ['path', { d: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z' }],
+      ['path', { d: 'M14 2v4a2 2 0 0 0 2 2h4' }],
+      ['path', { d: 'M12 12v6' }],
+      ['path', { d: 'm15 15-3-3-3 3' }],
     ]);
   },
 
@@ -234,10 +279,11 @@ const render = {
 
   // Shared by Edit and Add. callbacks: onSubmit(formValues, setError) / onCancel().
   // lockFields: array of read-only field names (Edit locks ['domain'] — Domain is part of the identity, so changing it = a different cookie; to change domain, use Add).
-  form(container, cookie, { onSubmit, onCancel, lockFields = [] }) {
+  form(container, cookie, { onSubmit, onCancel, lockFields = [], title }) {
     container.innerHTML = '';
     const wrap = document.createElement('div');
     wrap.className = 'cookie-form';
+    if (title) wrap.appendChild(render.panelHead(title));
 
     const fields = [
       ['name', 'Name', 'text'],
@@ -340,7 +386,7 @@ const render = {
     actions.appendChild(err);
     const save = render.button('Save', () => {
       onSubmit(render.readForm(inputs), (message) => { err.textContent = message; });
-    });
+    }, 'btn-primary');
     const cancel = render.button('Cancel', onCancel);
     const buttons = document.createElement('div');
     buttons.className = 'form-buttons';

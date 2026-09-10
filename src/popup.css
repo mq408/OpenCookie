@@ -43,7 +43,7 @@
    so show(el,false) sets hidden but the element still shows. !important makes the hidden attribute always beat any display. */
 [hidden] { display: none !important; }
 body {
-  width: 360px;
+  width: 460px;
   min-height: 200px;
   margin: 0;
   font: 13px/1.4 system-ui, -apple-system, sans-serif;
@@ -51,15 +51,53 @@ body {
   color: var(--fg);
 }
 #app { padding: 12px; }
+/* The import relay page is a full page tab, not the 360px popup: relax the fixed width, center with margins. */
+body.page { width: auto; max-width: 520px; margin: 0 auto; }
+#import-page { padding: 28px 24px; }
+#import-page h1 { font-size: 17px; margin: 0 0 8px; }
+#import-page .io-actions { margin: 16px 0 4px; }
+/* Key: in the popup #status is a nowrap+ellipsis truncated status bar; on the full page it must be allowed to wrap. */
+#import-page #status { white-space: normal; overflow: visible; text-overflow: clip;
+  margin-top: 18px; font-size: 14px; line-height: 1.5; }
+#import-page #status.done { padding: 12px 14px; border: 1px solid var(--success); border-radius: 8px; }
+#import-page #status .headline { color: var(--success); font-weight: 600; }
+#import-page #status .action { display: block; margin-top: 6px; color: var(--fg); }
+
+/* Prominent hint atop the import panel (Linux relay return): full-width and wrapping, unlike the truncated bottom-bar toast.
+   Body text uses --fg for contrast in both themes; semantics live in the border color (green = success). */
+.io-note { padding: 8px 10px; border: 1px solid var(--success); border-radius: 6px;
+  color: var(--fg); font-size: 12px; line-height: 1.45; }
+/* info variant: "switch tabs and come back" guidance when a file is ready but this page can't be imported to; blue border distinguishes it from success green. */
+.io-note.info { border-color: var(--accent); }
 .muted { color: var(--muted); }
 
 /* Scroll internally when the list/form is too tall, keeping the bottom status bar (count + toast) inside the popup. */
 #content { max-height: 380px; overflow-y: auto; }
 
-#toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
-/* min-width:0 required: flex items default to min-width:auto, so the search box won't shrink below its content width,
-   and a crowded toolbar overflows the popup and clips the rightmost button. 0 lets the search box absorb the shrink and keeps buttons intact. */
-#search { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
+/* Two-row toolbar: first row a button group, second row a full-width search box (stacked vertically). */
+#toolbar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+/* Action buttons split the row evenly and fill the first row. */
+.toolbar-actions { display: flex; gap: 8px; }
+/* All 5 buttons are always present (unavailable ones are greyed out, not hidden), flex:1 splits them evenly → each width is constant, icons don't jump in size.
+   --tint is this button's semantic color, default neutral grey (Theme uses it); each semantic class overrides it below. */
+.toolbar-actions .btn-mini { flex: 1; padding: 8px 4px; --tint: var(--muted); }
+/* Semantic coloring: at rest only the "icon" is tinted with --tint (text/border stay neutral, restrained), so the purpose reads at a glance. */
+.toolbar-actions .btn-add { --tint: var(--success); }   /* Add = green */
+.toolbar-actions .btn-io { --tint: var(--accent); }      /* Import/Export = blue (an I/O pair) */
+.toolbar-actions .btn-danger { --tint: var(--danger); }  /* Clear = red */
+/* hover: light up the whole button — border + text take the semantic color, plus a faint same-color wash (more specific than the global btn-mini hover, so it overrides it). */
+.toolbar-actions .btn-mini:not(:disabled):hover {
+  border-color: var(--tint);
+  color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 12%, transparent);
+}
+/* Toolbar icon buttons: icon on top, a persistent text label below (overrides .btn-icon's horizontal centering to vertical). */
+.toolbar-actions .btn-icon { flex-direction: column; gap: 4px; }
+/* Enlarge toolbar icons (20px) and tint them: SVGs use stroke=currentColor, so setting color colors them. The inline delete button at 14px is unaffected. */
+.toolbar-actions .btn-icon svg { width: 20px; height: 20px; color: var(--tint); }
+.toolbar-actions .lbl { font-size: 11px; line-height: 1; }
+/* Search box takes the full width of the second row (flex column layout defaults to stretch, explicit width as a fallback). */
+#search { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
   background: var(--bg); color: var(--fg); }
 .btn { padding: 7px 12px; border: 1px solid var(--accent); border-radius: 6px;
   background: var(--accent); color: #fff; cursor: pointer; font-size: 13px; }
@@ -102,12 +140,14 @@ body {
 /* Inline mini buttons: subtle by default (transparent + gray border), turn accent-colored on hover to signal clickability. */
 .btn-mini { padding: 3px 7px; font-size: 12px; border: 1px solid var(--border);
   border-radius: 5px; background: transparent; color: var(--fg); cursor: pointer; }
-.btn-mini:hover { border-color: var(--accent); color: var(--accent); }
+.btn-mini:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
+/* Disabled (unavailable): dimmed, not-allowed cursor, no hover highlight. */
+.btn-mini:disabled { opacity: 0.4; cursor: not-allowed; }
 /* Icon button: center the SVG and remove the text-baseline gap. */
 .btn-icon { display: inline-flex; align-items: center; justify-content: center; }
 .btn-mini svg { display: block; }
 /* Delete/clear: turn red on hover to signal a destructive action (icon stroke=currentColor follows). */
-.btn-danger:hover { border-color: var(--danger); color: var(--danger); }
+.btn-danger:not(:disabled):hover { border-color: var(--danger); color: var(--danger); }
 
 /* Read-only detail panel: collapsed by default; clicking the row (.expanded) lists all attributes vertically. */
 .cookie-detail { display: none; flex-direction: column; gap: 4px;
@@ -139,10 +179,30 @@ body {
 /* With no error the row takes no space (:empty hidden), so the footer has no extra gap; shown only when there's an error. */
 .form-error:empty { display: none; }
 
+/* Panel title bar: marks where you are (Add/Edit/Export/Import), with a thin bottom divider. */
+.panel-head { font-size: 14px; font-weight: 600; padding-bottom: 6px;
+  border-bottom: 1px solid var(--border); }
+
 /* Import/export panel: stack textarea + button row vertically, using the same spacing as the form. */
 .io-panel { display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
+/* The format-selection row at the top of the export panel: label + dropdown side by side. */
+.io-format { display: flex; align-items: center; gap: 8px; }
+.io-format span { font-size: 11px; color: var(--muted); }
+.io-format select { flex: 1; padding: 6px 8px; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--bg); color: var(--fg); }
 /* JSON textarea: monospace font for readable JSON, vertically resizable; box-sizing keeps padding from overflowing the popup width. */
 .io-text { width: 100%; min-height: 160px; resize: vertical; box-sizing: border-box;
   font: 12px/1.4 ui-monospace, monospace; padding: 6px 8px;
   border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); }
 .io-actions { display: flex; gap: 8px; }
+/* Panel bottom action buttons: larger and more prominent than the toolbar/inline buttons, flex:1 splits the row evenly. */
+.io-actions .btn-mini, .form-buttons .btn-mini {
+  flex: 1; padding: 9px 12px; font-size: 13px; border-radius: 6px; font-weight: 500;
+}
+/* Primary action (Save / Import / Download) filled with the accent color + white text, for visual hierarchy; secondary actions keep the outlined style. */
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* Override the global btn-mini:hover (which would turn the text accent-colored, invisible on an accent background). */
+.io-actions .btn-primary:not(:disabled):hover,
+.form-buttons .btn-primary:not(:disabled):hover {
+  background: var(--accent); border-color: var(--accent); color: #fff; opacity: 0.9;
+}

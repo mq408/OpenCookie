@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Import cookies · OpenCookie</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body class="page">
+  <div id="app">
+    <!-- Linux-only relay page: on Linux the native file picker inside the popup steals focus and destroys the popup, so "Choose file" is moved to this ordinary tab.
+         This page only reads the file text into storage.session; the import itself still finishes back in the popup (semantics/permissions identical to non-Linux). -->
+    <main id="import-page">
+      <h1>Import cookies</h1>
+      <p class="muted">Choose a cookie JSON or Netscape (cookies.txt) file. OpenCookie loads it here; you then finish the import from the popup, back on the website's own tab.</p>
+      <input id="file" type="file" accept="application/json,.json,text/plain,.txt" hidden>
+      <div class="io-actions">
+        <button id="choose" class="btn">Choose file…</button>
+        <button id="close" class="btn btn-secondary" hidden>Close</button>
+      </div>
+      <div id="status" class="muted" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <script src="theme.js"></script>
+  <script src="import.js"></script>
+</body>
+</html>

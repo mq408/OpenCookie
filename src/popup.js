@@ -15,20 +15,20 @@ function show(el, visible) { el.hidden = !visible; }
 // List items have their own CSS ellipsis; this truncates names quoted in toast text — the two are independent.
 function shortName(name) { return name.length > 24 ? name.slice(0, 24) + '…' : name; }
 
-// Hide all list tools in listless states (unsupported page / ungranted / read failure) — else ＋/🗑 error on an empty state.tab.
-function hideListTools() {
+// Grey out (disable) the list tools in listless states rather than hide them, so the button row keeps a constant size; disabled also blocks clicks on an empty state.tab. Search still hides; Theme is untouched.
+function disableListTools() {
   show(els.search, false);
-  show(els.addCookie, false);
-  show(els.exportBtn, false);
-  show(els.importBtn, false);
-  show(els.clearAll, false);
+  els.addCookie.disabled = true;
+  els.exportBtn.disabled = true;
+  els.importBtn.disabled = true;
+  els.clearAll.disabled = true;
 }
 
 // (1) non-http(s) -> unsupported  (2) ungranted -> show grant buttons  (3) granted -> load and render cookies.
 async function refreshForTab(tab) {
   if (!tab || !isOperableUrl(tab.url)) {
     show(els.permissionPrompt, false);
-    hideListTools();
+    disableListTools();
     els.content.innerHTML = '';
     els.status.textContent = 'This page does not support cookie editing.';
     return;
@@ -36,7 +36,7 @@ async function refreshForTab(tab) {
   const granted = await CE.permissions.hasHostPermission(tab.url);
   if (!granted) {
     show(els.permissionPrompt, true);
-    hideListTools();
+    disableListTools();
     els.content.innerHTML = '';
     els.status.textContent = '';
     return;
@@ -62,12 +62,13 @@ async function loadAndRender(tab) {
   }
   els.status.className = 'muted';
   els.status.textContent = `${state.all.length} cookie(s) · ${new URL(tab.url).hostname}`;
-  // ＋/⭱import always available (add/import even at 0); search/⭳export/🗑 only make sense when cookies exist.
-  show(els.addCookie, true);
-  show(els.importBtn, true);
-  show(els.search, state.all.length > 0);
-  show(els.exportBtn, state.all.length > 0);
-  show(els.clearAll, state.all.length > 0);
+  // ＋/⭱import always available (add/import even at 0); ⭳export/🗑 greyed out (disabled) rather than hidden when there are none, keeping the row size constant; search hides when there are no cookies.
+  const has = state.all.length > 0;
+  els.addCookie.disabled = false;
+  els.importBtn.disabled = false;
+  els.exportBtn.disabled = !has;
+  els.clearAll.disabled = !has;
+  show(els.search, has);
   renderList();
 }
 
@@ -103,8 +104,9 @@ async function deleteCookie(cookie) {
 }
 
 function editCookie(cookie) {
-  hideListTools();
+  disableListTools();
   CE.render.form(els.content, cookie, {
+    title: 'Edit cookie',
     // Lock Domain (identity field — changing it = a different cookie); use ＋add to switch domains. Name/Path stay editable, with saveCookie removing the old one as a fallback.
     lockFields: ['domain'],
     // Carry back only identity fields from the original cookie (hostOnly/storeId/partitionKey — not in the form; without them set creates a duplicate);
@@ -122,8 +124,9 @@ function editCookie(cookie) {
 
 function addCookie() {
   const host = (() => { try { return new URL(state.tab.url).hostname; } catch (e) { return ''; } })();
-  hideListTools();
+  disableListTools();
   CE.render.form(els.content, { domain: host, path: '/', sameSite: 'lax' }, {
+    title: 'Add cookie',
     onSubmit: (values, setError) => saveCookie(values, setError),
     onCancel: () => loadAndRender(state.tab),
   });
@@ -177,41 +180,46 @@ async function clearAll() {
   }
 }
 
-// Entering the panel hides list tools (like the edit form); loadAndRender restores them on Close.
+// Entering the panel disables list tools (like the edit form); loadAndRender restores them on Close.
 function openExportPanel() {
-  hideListTools();
-  const json = CE.format.cookiesToJson(state.all);
-  const text = JSON.stringify(json, null, 2);
-  CE.render.exportPanel(els.content, text, {
-    onCopy: async () => {
-      try { await navigator.clipboard.writeText(text); flash(`Copied ${json.length} cookie(s)`); }
+  disableListTools();
+  const formats = CE.format.exportFormats;
+  const buildText = (key) => formats.find((f) => f.key === key).build(state.all);
+  CE.render.exportPanel(els.content, {
+    formats: formats.map((f) => ({ key: f.key, label: f.label })),
+    initialKey: formats[0].key,
+    buildText,
+    onCopy: async (text) => {
+      try { await navigator.clipboard.writeText(text); flash(`Copied ${state.all.length} cookie(s)`); }
       catch (e) { flash('Copy failed', true); }
     },
-    onDownload: () => downloadJson(text),
+    onDownload: (key, text) => downloadExport(text, key),
     onClose: () => loadAndRender(state.tab),
   });
 }
 
-// <a download> respects Chrome's "ask where to save before downloading" setting (no downloads permission needed).
+// Download in the selected format's ext/mime. <a download> respects Chrome's "ask where to save before downloading" setting (no downloads permission needed).
 // No "download started" toast: the user may cancel in the save dialog, success can't be reliably told, and the browser's download bar is feedback enough.
-function downloadJson(text) {
-  const blob = new Blob([text], { type: 'application/json' });
+function downloadExport(text, key) {
+  const fmt = CE.format.exportFormats.find((f) => f.key === key);
+  const blob = new Blob([text], { type: fmt.mime });
   const url = URL.createObjectURL(blob);
   const host = (() => { try { return new URL(state.tab.url).hostname; } catch (e) { return 'cookies'; } })();
   const a = document.createElement('a');
   a.href = url;
-  a.download = `cookies-${host}.json`;
+  a.download = `cookies-${host}.${fmt.ext}`;
   a.click();
   URL.revokeObjectURL(url);
 }
 
 // The panel returns the textarea, stored in els.importText to fill after a file pick.
-function openImportPanel() {
-  hideListTools();
+function openImportPanel(note) {
+  disableListTools();
   els.importText = CE.render.importPanel(els.content, {
     onImport: runImport,
     onChooseFile: triggerImport,
     onCancel: () => loadAndRender(state.tab),
+    note,   // Prominent hint passed when returning from the Linux relay page; undefined on a normal open
   });
 }
 
@@ -231,7 +239,15 @@ async function runImport(text, setError) {
   flash(parts.join(' · '), failed > 0);
 }
 
-function triggerImport() {
+// Linux: the native file picker makes the popup self-destruct (a Chromium quirk), so "Choose file" opens a separate tab (src/import.html) that stages the file text in storage.session;
+// maybeResumePendingImport picks it up on the next popup open. Win/Mac keep the one-step flow (the popup survives the picker).
+async function triggerImport() {
+  let os;
+  try { ({ os } = await chrome.runtime.getPlatformInfo()); } catch (e) { os = ''; }
+  if (os === 'linux') {
+    chrome.tabs.create({ url: chrome.runtime.getURL('src/import.html') });
+    return;
+  }
   els.importFile.click();
 }
 
@@ -245,9 +261,36 @@ async function handleImportFile(event) {
   if (els.importText) els.importText.value = text;
 }
 
+// Text staged by the Linux relay page, pending import. Only when the current tab loaded successfully (state.tab === tab) do we open the panel pre-filled and clear the key;
+// otherwise keep the key and prompt to switch to the target site and reopen, so the file content isn't dropped in the wrong context.
+const PENDING_IMPORT_KEY = 'pendingImport';
+async function maybeResumePendingImport(tab) {
+  let pending;
+  try { pending = (await chrome.storage.session.get(PENDING_IMPORT_KEY))[PENDING_IMPORT_KEY]; }
+  catch (e) { return; }
+  if (!pending || typeof pending.text !== 'string') return;
+  const name = typeof pending.name === 'string' && pending.name ? pending.name : 'file';
+  if (state.tab !== tab) {
+    // Current tab isn't an importable page (still on the relay/chrome page, or ungranted): show a full-width wrapping hint, not a toast the bottom bar would truncate. Keep the key for the retry.
+    const n = document.createElement('div');
+    n.className = 'io-note info';
+    n.textContent = 'A cookie file is loaded and ready. Open the website tab you want to import into (grant access if asked), then click the OpenCookie icon again to finish.';
+    els.content.appendChild(n);
+    return;
+  }
+  try { await chrome.storage.session.remove(PENDING_IMPORT_KEY); } catch (e) { /* Clear on retrieval; continue even if it fails */ }
+  // Full-width in-panel io-note (wraps, no truncation), unlike a toast the bottom bar would truncate.
+  openImportPanel(`✓ Loaded “${name}”. Review it below, then click Import.`);
+  if (els.importText) els.importText.value = pending.text;
+}
+
 // Rebuild the icon node each time (SVG nodes can't be reused), replacing the old icon inside the button.
 function setThemeIcon(mode) {
-  els.themeToggle.replaceChildren(CE.render.themeIcon(mode));
+  // Replace only the svg, preserving the persistent <span class="lbl">Theme</span> (replaceChildren would wipe the label too).
+  const icon = CE.render.themeIcon(mode);
+  const existing = els.themeToggle.querySelector('svg');
+  if (existing) existing.replaceWith(icon);
+  else els.themeToggle.prepend(icon);
 }
 
 // Success stays 2s, error 4s; on back-to-back actions clear the previous timer so an old countdown doesn't cut a new toast short.
@@ -272,11 +315,11 @@ async function init() {
   els.importBtn = document.getElementById('import');
   els.importFile = document.getElementById('import-file');
   els.clearAll = document.getElementById('clear-all');
-  // All toolbar icons use inline SVG (uniform 14×14, avoiding the ＋⭳⭱ text glyphs mismatching SVG sizes).
-  els.addCookie.appendChild(CE.render.addIcon());
-  els.exportBtn.appendChild(CE.render.exportIcon());
-  els.importBtn.appendChild(CE.render.importIcon());
-  els.clearAll.appendChild(CE.render.trashIcon());
+  // Toolbar icons use inline SVG. prepend (not append) so the icon comes before the label <span>, stacking as "icon above label".
+  els.addCookie.prepend(CE.render.addIcon());
+  els.exportBtn.prepend(CE.render.exportIcon());
+  els.importBtn.prepend(CE.render.importIcon());
+  els.clearAll.prepend(CE.render.trashIcon());
   els.themeToggle = document.getElementById('theme-toggle');
 
   // Apply the saved/system-default theme first (avoid flicker), then bind the toggle.
@@ -293,7 +336,7 @@ async function init() {
   els.addCookie.addEventListener('click', addCookie);
   els.clearAll.addEventListener('click', clearAll);
   els.exportBtn.addEventListener('click', openExportPanel);
-  els.importBtn.addEventListener('click', openImportPanel);
+  els.importBtn.addEventListener('click', () => openImportPanel());   // Wrap so the click event isn't passed as note
   els.importFile.addEventListener('change', handleImportFile);
 
   const tab = await getActiveTab();
@@ -307,6 +350,9 @@ async function init() {
   });
 
   await refreshForTab(tab);
+
+  // After refreshForTab: openImportPanel/runImport need state.tab (set in loadAndRender), so pre-fill/import only once the tab has loaded.
+  await maybeResumePendingImport(tab);
 }
 
 document.addEventListener('DOMContentLoaded', init);

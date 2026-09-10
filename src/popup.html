@@ -7,13 +7,17 @@
 <body>
   <div id="app">
     <header id="toolbar">
+      <!-- First row: action buttons with an icon + persistent text (the icon is prepended before the .lbl by popup.js, stacking into icon-above-label). -->
+      <div class="toolbar-actions">
+        <button id="add-cookie" class="btn-mini btn-icon btn-add" title="Add" aria-label="Add cookie"><span class="lbl">Add</span></button>
+        <button id="export" class="btn-mini btn-icon btn-io" title="Export" aria-label="Export cookies"><span class="lbl">Export</span></button>
+        <button id="import" class="btn-mini btn-icon btn-io" title="Import" aria-label="Import cookies"><span class="lbl">Import</span></button>
+        <button id="clear-all" class="btn-mini btn-icon btn-danger" title="Clear all" aria-label="Delete all cookies on this page"><span class="lbl">Clear</span></button>
+        <button id="theme-toggle" class="btn-mini btn-icon" title="Theme" aria-label="Toggle theme"><span class="lbl">Theme</span></button>
+      </div>
+      <input id="import-file" type="file" accept="application/json,.json,text/plain,.txt" hidden>
+      <!-- Second row: full-width search box (shown only when there are cookies). -->
       <input id="search" type="search" placeholder="Filter cookies…" hidden>
-      <button id="add-cookie" class="btn-mini btn-icon" title="Add" aria-label="Add cookie"></button>
-      <button id="export" class="btn-mini btn-icon" title="Export" aria-label="Export cookies"></button>
-      <button id="import" class="btn-mini btn-icon" title="Import" aria-label="Import cookies"></button>
-      <input id="import-file" type="file" accept="application/json,.json" hidden>
-      <button id="clear-all" class="btn-mini btn-icon btn-danger" title="Clear all" aria-label="Delete all cookies on this page"></button>
-      <button id="theme-toggle" class="btn-mini btn-icon" title="Theme" aria-label="Toggle theme"></button>
     </header>
 
     <!-- Shown only on http(s) pages that haven't been granted access yet. -->

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OpenCookie — Local Cookie Editor",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Trustworthy, local-only cookie editor for Manifest V3. View, edit, import/export cookies. Zero data upload.",
   "permissions": ["cookies", "activeTab", "storage"],
   "optional_host_permissions": ["*://*/*"],
