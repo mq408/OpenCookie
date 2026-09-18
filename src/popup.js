@@ -127,6 +127,7 @@ function addCookie() {
   disableListTools();
   CE.render.form(els.content, { domain: host, path: '/', sameSite: 'lax' }, {
     title: 'Add cookie',
+    submitLabel: 'Add',
     onSubmit: (values, setError) => saveCookie(values, setError),
     onCancel: () => loadAndRender(state.tab),
   });

@@ -6,6 +6,9 @@
   --accent: #2563eb;
   --danger: #dc2626;
   --success: #16a34a;
+  /* Close button background: brighter than --border so it stands out in both themes. */
+  --close-bg: #d1d5db;
+  --close-hover: #b0b5bd;
   /* Render native controls (datetime-local calendar icon/popup) in light mode. */
   color-scheme: light;
 }
@@ -20,6 +23,8 @@
     --accent: #3b82f6;
     --danger: #f87171;
     --success: #4ade80;
+    --close-bg: #4b5563;
+    --close-hover: #6b7280;
     /* Native controls follow system dark: calendar icon lightens to stay visible, popups go dark. */
     color-scheme: dark;
   }
@@ -34,6 +39,8 @@
   --accent: #3b82f6;
   --danger: #f87171;
   --success: #4ade80;
+  --close-bg: #4b5563;
+  --close-hover: #6b7280;
   /* Manual dark: native controls follow as above, with priority over system. */
   color-scheme: dark;
 }
@@ -206,3 +213,6 @@ body.page { width: auto; max-width: 520px; margin: 0 auto; }
 .form-buttons .btn-primary:not(:disabled):hover {
   background: var(--accent); border-color: var(--accent); color: #fff; opacity: 0.9;
 }
+/* Close button: solid gray fill, more visible than the default outlined style, guides users to dismiss before switching panels. */
+.btn-close { background: var(--close-bg); border-color: var(--close-bg); color: var(--fg); }
+.btn-close:not(:disabled):hover { background: var(--close-hover); border-color: var(--close-hover); }

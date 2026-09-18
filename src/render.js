@@ -181,10 +181,10 @@ const render = {
 
     const actions = document.createElement('div');
     actions.className = 'io-actions';
-    // Primary action (Download) leftmost, like Import/Save; Copy next, Close (dismiss) rightmost.
-    actions.appendChild(render.button('Download', () => onDownload(select.value, ta.value), 'btn-primary'));
+    // Primary action (Export) leftmost, like Import/Save; Copy next, Close (dismiss) rightmost.
+    actions.appendChild(render.button('Export', () => onDownload(select.value, ta.value), 'btn-primary'));
     actions.appendChild(render.button('Copy', () => onCopy(ta.value)));
-    actions.appendChild(render.button('Close', onClose));
+    actions.appendChild(render.button('Close', onClose, 'btn-close'));
     wrap.appendChild(actions);
     container.appendChild(wrap);
   },
@@ -215,7 +215,7 @@ const render = {
     actions.className = 'io-actions';
     actions.appendChild(render.button('Import', () => onImport(ta.value, (m) => { err.textContent = m; }), 'btn-primary'));
     actions.appendChild(render.button('Choose file…', onChooseFile));
-    actions.appendChild(render.button('Cancel', onCancel));
+    actions.appendChild(render.button('Close', onCancel, 'btn-close'));
     wrap.appendChild(err);
     wrap.appendChild(actions);
     container.appendChild(wrap);
@@ -279,7 +279,7 @@ const render = {
 
   // Shared by Edit and Add. callbacks: onSubmit(formValues, setError) / onCancel().
   // lockFields: array of read-only field names (Edit locks ['domain'] — Domain is part of the identity, so changing it = a different cookie; to change domain, use Add).
-  form(container, cookie, { onSubmit, onCancel, lockFields = [], title }) {
+  form(container, cookie, { onSubmit, onCancel, lockFields = [], title, submitLabel = 'Save' }) {
     container.innerHTML = '';
     const wrap = document.createElement('div');
     wrap.className = 'cookie-form';
@@ -384,10 +384,10 @@ const render = {
     const actions = document.createElement('div');
     actions.className = 'form-actions';
     actions.appendChild(err);
-    const save = render.button('Save', () => {
+    const save = render.button(submitLabel, () => {
       onSubmit(render.readForm(inputs), (message) => { err.textContent = message; });
     }, 'btn-primary');
-    const cancel = render.button('Cancel', onCancel);
+    const cancel = render.button('Close', onCancel, 'btn-close');
     const buttons = document.createElement('div');
     buttons.className = 'form-buttons';
     buttons.appendChild(save); buttons.appendChild(cancel);
